@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Usage Dashboard — Token Spend Tracker</title>
+  <meta name="description" content="Track your API token usage and spending across all providers. Daily, weekly, and monthly analytics.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #08080c;
+      --bg-alt: #0e0e14;
+      --surface: #13131a;
+      --surface-2: #1a1a24;
+      --surface-3: #22222e;
+      --border: #2a2a3a;
+      --border-subtle: #1e1e2a;
+      --text: #e8e8f0;
+      --text-muted: #8888a0;
+      --text-subtle: #555568;
+      --accent: #6c5ce7;
+      --accent-rgb: 108, 92, 231;
+      --accent-2: #a29bfe;
+      --green: #00d2d3;
+      --green-rgb: 0, 210, 211;
+      --red: #ff6b6b;
+      --red-rgb: 255, 107, 107;
+      --orange: #ffa502;
+      --orange-rgb: 255, 165, 2;
+      --blue: #48dbfb;
+      --blue-rgb: 72, 219, 251;
+      --pink: #ff6b9d;
+      --pink-rgb: 255, 107, 157;
+      --gradient-1: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+      --gradient-green: linear-gradient(135deg, #00d2d3 0%, #48dbfb 100%);
+      --gradient-red: linear-gradient(135deg, #ff6b6b 0%, #ff6b9d 100%);
+      --gradient-orange: linear-gradient(135deg, #ffa502 0%, #ffbe76 100%);
+      --radius: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+      --shadow-lg: 0 8px 40px rgba(0,0,0,0.5);
+      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ─── LAYOUT ─── */
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      width: 260px;
+      background: var(--surface);
+      border-right: 1px solid var(--border-subtle);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 50;
+      transition: var(--transition);
+    }
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 1.2rem;
+      color: var(--text);
+      margin-bottom: 2rem;
+      text-decoration: none;
+    }
+    .sidebar-logo-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--gradient-1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; color: #fff; font-weight: 900;
+    }
+    .sidebar-section {
+      font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--text-subtle);
+      margin: 1.5rem 0 0.5rem 12px;
+    }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      color: var(--text-muted); text-decoration: none;
+      font-size: 0.9rem; font-weight: 500;
+      transition: var(--transition);
+      cursor: pointer;
+    }
+    .sidebar-link:hover { background: var(--surface-2); color: var(--text); }
+    .sidebar-link.active {
+      background: rgba(var(--accent-rgb), 0.12);
+      color: var(--accent-2);
+    }
+    .sidebar-link .material-icons-outlined { font-size: 20px; }
+    .sidebar-bottom {
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .sidebar-user {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+    }
+    .sidebar-avatar {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--gradient-1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: #fff; font-weight: 700;
+    }
+    .sidebar-user-info { flex: 1; }
+    .sidebar-user-name { font-size: 0.85rem; font-weight: 600; }
+    .sidebar-user-plan {
+      font-size: 0.7rem; color: var(--accent-2);
+      font-weight: 600;
+    }
+
+    /* ─── MAIN ─── */
+    .main {
+      flex: 1;
+      margin-left: 260px;
+      padding: 2rem;
+      min-height: 100vh;
+    }
+
+    /* ─── HEADER ─── */
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 2rem;
+    }
+    .header h1 {
+      font-size: 1.6rem; font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .header-sub {
+      color: var(--text-muted); font-size: 0.9rem;
+      margin-top: 2px;
+    }
+    .header-actions { display: flex; gap: 10px; }
+
+    /* ─── BUTTONS ─── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 10px; font-size: 0.85rem;
+      font-weight: 600; text-decoration: none; transition: var(--transition);
+      cursor: pointer; border: none; font-family: inherit;
+    }
+    .btn-ghost {
+      background: var(--surface); color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+    .btn-ghost.active {
+      background: rgba(var(--accent-rgb), 0.12);
+      color: var(--accent-2);
+      border-color: rgba(var(--accent-rgb), 0.3);
+    }
+    .btn-primary {
+      background: var(--gradient-1); color: #fff;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+    /* ─── DATE RANGE ─── */
+    .date-range {
+      display: flex; gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .date-btn {
+      padding: 6px 14px; border-radius: 8px;
+      background: transparent; border: none;
+      color: var(--text-muted); font-size: 0.8rem;
+      font-weight: 600; cursor: pointer; transition: var(--transition);
+      font-family: inherit;
+    }
+    .date-btn:hover { color: var(--text); }
+    .date-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* ─── STAT CARDS ─── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: var(--transition);
+    }
+    .stat-card:hover {
+      border-color: var(--border);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .stat-card.spend::before { background: var(--gradient-1); }
+    .stat-card.tokens::before { background: var(--gradient-green); }
+    .stat-card.daily::before { background: var(--gradient-orange); }
+    .stat-card.requests::before { background: var(--gradient-red); }
+    .stat-label {
+      font-size: 0.8rem; color: var(--text-muted);
+      font-weight: 500; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .stat-label .material-icons-outlined { font-size: 16px; }
+    .stat-value {
+      font-size: 2rem; font-weight: 800;
+      letter-spacing: -0.02em;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .stat-change {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.75rem; font-weight: 600;
+      margin-top: 8px; padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .stat-change.up {
+      background: rgba(var(--red-rgb), 0.1);
+      color: var(--red);
+    }
+    .stat-change.down {
+      background: rgba(var(--green-rgb), 0.1);
+      color: var(--green);
+    }
+    .stat-change .material-icons-outlined { font-size: 14px; }
+
+    /* ─── CHART CONTAINERS ─── */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 2rem;
+    }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+    }
+    .chart-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+    .chart-title {
+      font-size: 1rem; font-weight: 700;
+    }
+    .chart-subtitle {
+      font-size: 0.8rem; color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .chart-legend {
+      display: flex; gap: 16px;
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.8rem; color: var(--text-muted);
+    }
+    .legend-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 280px;
+    }
+
+    /* ─── MODEL TABLE ─── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 2rem;
+    }
+    .table-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .table-title { font-size: 1rem; font-weight: 700; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      text-align: left;
+      padding: 12px 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface-2);
+    }
+    td {
+      padding: 14px 20px;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(var(--accent-rgb), 0.03); }
+    .model-name {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 600;
+    }
+    .model-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+    .text-muted { color: var(--text-muted); }
+    .text-green { color: var(--green); }
+    .text-red { color: var(--red); }
+
+    /* ─── USAGE BAR ─── */
+    .usage-bar-wrap {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .usage-bar {
+      flex: 1; height: 6px;
+      background: var(--surface-3);
+      border-radius: 3px; overflow: hidden;
+    }
+    .usage-bar-fill {
+      height: 100%; border-radius: 3px;
+      transition: width 0.6s ease;
+    }
+    .usage-pct {
+      font-size: 0.8rem; font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      min-width: 45px; text-align: right;
+    }
+
+    /* ─── DAILY BREAKDOWN ─── */
+    .daily-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+    .day-cell {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 600;
+      transition: var(--transition);
+      cursor: default;
+      position: relative;
+    }
+    .day-cell:hover { transform: scale(1.1); }
+    .day-date {
+      font-size: 0.65rem; color: var(--text-subtle);
+      margin-bottom: 2px;
+    }
+    .day-amount {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+    }
+
+    /* ─── MOBILE ─── */
+    .mobile-header { display: none; }
+    @media (max-width: 1024px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .sidebar {
+        transform: translateX(-100%);
+        position: fixed; z-index: 100;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; padding: 1rem; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .mobile-header {
+        display: flex; align-items: center; gap: 12px;
+        margin-bottom: 1.5rem;
+      }
+      .mobile-toggle {
+        background: var(--surface); border: 1px solid var(--border);
+        color: var(--text); width: 40px; height: 40px;
+        border-radius: 10px; cursor: pointer; display: flex;
+        align-items: center; justify-content: center;
+      }
+      .daily-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    /* ─── TOOLTIP ─── */
+    .tooltip {
+      position: relative;
+    }
+    .tooltip::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: 100%; left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: var(--surface-3);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition);
+      border: 1px solid var(--border);
+      z-index: 10;
+    }
+    .tooltip:hover::after { opacity: 1; }
+
+    /* ─── ANIMATIONS ─── */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate {
+      animation: fadeIn 0.5s ease forwards;
+    }
+    .delay-1 { animation-delay: 0.1s; opacity: 0; }
+    .delay-2 { animation-delay: 0.2s; opacity: 0; }
+    .delay-3 { animation-delay: 0.3s; opacity: 0; }
+    .delay-4 { animation-delay: 0.4s; opacity: 0; }
+  </style>
+</head>
+<body>
+
+<div class="app" x-data="dashboard()">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" :class="{ 'open': sidebarOpen }">
+    <a href="#" class="sidebar-logo">
+      <div class="sidebar-logo-icon">N</div>
+      NexusAI
+    </a>
+
+    <div class="sidebar-section">Overview</div>
+    <a class="sidebar-link active">
+      <span class="material-icons-outlined">dashboard</span>
+      Dashboard
+    </a>
+    <a class="sidebar-link">
+      <span class="material-icons-outlined">analytics</span>
+      Analytics
+    </a>
+    <a class="sidebar-link">
+      <span class="material-icons-outlined">receipt_long</span>
+      Billing
+    </a>
+
+    <div class="sidebar-section">Management</div>
+    <a class="sidebar-link">
+      <span class="material-icons-outlined">vpn_key</span>
+      API Keys
+    </a>
+    <a class="sidebar-link">
+      <span class="material-icons-outlined">hub</span>
+      Providers
+    </a>
+    <a class="sidebar-link">
+      <span class="material-icons-outlined">smart_toy</span>
+      Models
+    </a>
+    <a class="sidebar-link">
+      <span class="material-icons-outlined">settings</span>
+      Settings
+    </a>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar">R</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name">rickyananda</div>
+          <div class="sidebar-user-plan">Pro Plan</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- MOBILE HEADER -->
+    <div class="mobile-header">
+      <button class="mobile-toggle" @click="sidebarOpen = !sidebarOpen">
+        <span class="material-icons-outlined">menu</span>
+      </button>
+      <span style="font-weight:700">Dashboard</span>
+    </div>
+
+    <!-- HEADER -->
+    <div class="header animate">
+      <div>
+        <h1>Usage Dashboard</h1>
+        <div class="header-sub">Track your API token spending across all providers</div>
+      </div>
+      <div class="header-actions">
+        <div class="date-range">
+          <button class="date-btn" :class="{ active: range === 1 }" @click="setRange(1)">1D</button>
+          <button class="date-btn" :class="{ active: range === 7 }" @click="setRange(7)">7D</button>
+          <button class="date-btn" :class="{ active: range === 14 }" @click="setRange(14)">14D</button>
+          <button class="date-btn" :class="{ active: range === 30 }" @click="setRange(30)">30D</button>
+        </div>
+        <button class="btn btn-ghost btn-sm">
+          <span class="material-icons-outlined" style="font-size:16px">download</span>
+          Export
+        </button>
+      </div>
+    </div>
+
+    <!-- STATS CARDS -->
+    <div class="stats-grid">
+      <div class="stat-card spend animate delay-1">
+        <div class="stat-label">
+          <span class="material-icons-outlined">payments</span>
+          Total Spend
+        </div>
+        <div class="stat-value" x-text="'$' + totalSpend.toFixed(2)"></div>
+        <div class="stat-change up" x-show="spendChange > 0">
+          <span class="material-icons-outlined">trending_up</span>
+          <span x-text="'+' + spendChange.toFixed(1) + '% vs prev'"></span>
+        </div>
+        <div class="stat-change down" x-show="spendChange < 0">
+          <span class="material-icons-outlined">trending_down</span>
+          <span x-text="spendChange.toFixed(1) + '% vs prev'"></span>
+        </div>
+      </div>
+
+      <div class="stat-card tokens animate delay-2">
+        <div class="stat-label">
+          <span class="material-icons-outlined">token</span>
+          Total Tokens
+        </div>
+        <div class="stat-value" x-text="formatTokens(totalTokens)"></div>
+        <div class="stat-change up" x-show="tokenChange > 0">
+          <span class="material-icons-outlined">trending_up</span>
+          <span x-text="'+' + tokenChange.toFixed(1) + '% vs prev'"></span>
+        </div>
+      </div>
+
+      <div class="stat-card daily animate delay-3">
+        <div class="stat-label">
+          <span class="material-icons-outlined">today</span>
+          Daily Avg
+        </div>
+        <div class="stat-value" x-text="'$' + dailyAvg.toFixed(2)"></div>
+        <div class="stat-change down" x-show="dailyAvgChange < 0">
+          <span class="material-icons-outlined">trending_down</span>
+          <span x-text="dailyAvgChange.toFixed(1) + '% vs prev'"></span>
+        </div>
+      </div>
+
+      <div class="stat-card requests animate delay-4">
+        <div class="stat-label">
+          <span class="material-icons-outlined">api</span>
+          API Requests
+        </div>
+        <div class="stat-value" x-text="formatNumber(totalRequests)"></div>
+        <div class="stat-change up">
+          <span class="material-icons-outlined">trending_up</span>
+          <span x-text="'+' + reqChange.toFixed(1) + '% vs prev'"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="charts-row">
+      <!-- SPENDING CHART -->
+      <div class="chart-card animate delay-2">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Daily Spending</div>
+            <div class="chart-subtitle">Cost breakdown per day in USD</div>
+          </div>
+          <div class="chart-legend">
+            <div class="legend-item">
+              <span class="legend-dot" style="background:var(--accent)"></span>
+              Spend
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot" style="background:var(--green)"></span>
+              Tokens (M)
+            </div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="spendingChart"></canvas>
+        </div>
+      </div>
+
+      <!-- MODEL BREAKDOWN -->
+      <div class="chart-card animate delay-3">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">By Model</div>
+            <div class="chart-subtitle">Spend distribution</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="modelChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- DAILY HEATMAP -->
+    <div class="chart-card animate delay-3" style="margin-bottom:2rem">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Daily Spend Heatmap</div>
+          <div class="chart-subtitle">Last 30 days — darker = higher spend</div>
+        </div>
+      </div>
+      <div class="daily-grid">
+        <template x-for="day in dailyData" :key="day.date">
+          <div class="day-cell tooltip"
+               :data-tip="day.date + ': $' + day.spend.toFixed(2)"
+               :style="'background:' + getHeatColor(day.spend)">
+            <span class="day-date" x-text="day.label"></span>
+            <span class="day-amount" :style="'color:' + getTextColor(day.spend)"
+                  x-text="'$' + day.spend.toFixed(0)"></span>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- MODEL TABLE -->
+    <div class="table-card animate delay-4">
+      <div class="table-header">
+        <div class="table-title">Model Usage Breakdown</div>
+        <button class="btn btn-ghost btn-sm">
+          <span class="material-icons-outlined" style="font-size:16px">filter_list</span>
+          Filter
+        </button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Requests</th>
+            <th>Input Tokens</th>
+            <th>Output Tokens</th>
+            <th>Spend</th>
+            <th>% of Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="model in models" :key="model.name">
+            <tr>
+              <td>
+                <div class="model-name">
+                  <span class="model-dot" :style="'background:' + model.color"></span>
+                  <span x-text="model.name"></span>
+                </div>
+              </td>
+              <td class="mono" x-text="formatNumber(model.requests)"></td>
+              <td class="mono" x-text="formatTokens(model.inputTokens)"></td>
+              <td class="mono" x-text="formatTokens(model.outputTokens)"></td>
+              <td class="mono" style="font-weight:600" x-text="'$' + model.spend.toFixed(2)"></td>
+              <td>
+                <div class="usage-bar-wrap">
+                  <div class="usage-bar">
+                    <div class="usage-bar-fill"
+                         :style="'width:' + model.pct + '%;background:' + model.color"></div>
+                  </div>
+                  <span class="usage-pct" x-text="model.pct.toFixed(1) + '%'"></span>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PROVIDER TABLE -->
+    <div class="table-card animate delay-4">
+      <div class="table-header">
+        <div class="table-title">Provider Breakdown</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Provider</th>
+            <th>Requests</th>
+            <th>Tokens</th>
+            <th>Spend</th>
+            <th>Uptime</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="p in providers" :key="p.name">
+            <tr>
+              <td>
+                <div class="model-name">
+                  <span class="model-dot" :style="'background:' + p.color"></span>
+                  <span x-text="p.name"></span>
+                </div>
+              </td>
+              <td class="mono" x-text="formatNumber(p.requests)"></td>
+              <td class="mono" x-text="formatTokens(p.tokens)"></td>
+              <td class="mono" style="font-weight:600" x-text="'$' + p.spend.toFixed(2)"></td>
+              <td class="text-green mono" x-text="p.uptime + '%'"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+</div>
+
+<script>
+function dashboard() {
+  return {
+    sidebarOpen: false,
+    range: 30,
+
+    // Generate mock data for 30 days
+    generateDailyData() {
+      const data = [];
+      const now = new Date();
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        const base = 2.5 + Math.random() * 8;
+        const spike = Math.random() > 0.85 ? Math.random() * 15 : 0;
+        data.push({
+          date: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          label: d.getDate().toString(),
+          spend: base + spike,
+          tokens: Math.floor((base + spike) * 120000 + Math.random() * 500000),
+        });
+      }
+      return data;
+    },
+
+    get allDailyData() { return this.generateDailyData(); },
+
+    get dailyData() {
+      return this.allDailyData.slice(-this.range);
+    },
+
+    get totalSpend() {
+      return this.dailyData.reduce((s, d) => s + d.spend, 0);
+    },
+    get totalTokens() {
+      return this.dailyData.reduce((s, d) => s + d.tokens, 0);
+    },
+    get dailyAvg() {
+      return this.totalSpend / this.dailyData.length;
+    },
+    get totalRequests() {
+      return Math.floor(this.totalTokens / 850);
+    },
+    get spendChange() { return 12.4; },
+    get tokenChange() { return 8.7; },
+    get dailyAvgChange() { return -3.2; },
+    get reqChange() { return 15.1; },
+
+    get models() {
+      const total = this.totalSpend;
+      return [
+        { name: 'Claude Sonnet 4', requests: 8420, inputTokens: 12400000, outputTokens: 3200000, spend: total * 0.38, pct: 38, color: '#6c5ce7' },
+        { name: 'GPT-4o', requests: 3200, inputTokens: 5600000, outputTokens: 1800000, spend: total * 0.24, pct: 24, color: '#00d2d3' },
+        { name: 'DeepSeek V3', requests: 6800, inputTokens: 9200000, outputTokens: 2100000, spend: total * 0.15, pct: 15, color: '#ffa502' },
+        { name: 'Gemini 2.5 Pro', requests: 2100, inputTokens: 3800000, outputTokens: 900000, spend: total * 0.12, pct: 12, color: '#48dbfb' },
+        { name: 'Claude Haiku', requests: 4500, inputTokens: 2100000, outputTokens: 800000, spend: total * 0.07, pct: 7, color: '#ff6b9d' },
+        { name: 'GPT-4o-mini', requests: 1200, inputTokens: 1800000, outputTokens: 400000, spend: total * 0.04, pct: 4, color: '#a29bfe' },
+      ];
+    },
+
+    get providers() {
+      return [
+        { name: 'Anthropic', requests: 12920, tokens: 18500000, spend: this.totalSpend * 0.45, uptime: 99.8, color: '#6c5ce7' },
+        { name: 'OpenAI', requests: 4400, tokens: 7800000, spend: this.totalSpend * 0.28, uptime: 99.5, color: '#00d2d3' },
+        { name: 'DeepSeek', requests: 6800, tokens: 11300000, spend: this.totalSpend * 0.15, uptime: 98.2, color: '#ffa502' },
+        { name: 'Google', requests: 2100, tokens: 4700000, spend: this.totalSpend * 0.12, uptime: 99.9, color: '#48dbfb' },
+      ];
+    },
+
+    formatTokens(n) {
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+      return n.toString();
+    },
+    formatNumber(n) {
+      return n.toLocaleString();
+    },
+    getHeatColor(spend) {
+      const max = Math.max(...this.dailyData.map(d => d.spend));
+      const intensity = spend / max;
+      if (intensity < 0.25) return 'rgba(108,92,231,0.08)';
+      if (intensity < 0.5) return 'rgba(108,92,231,0.2)';
+      if (intensity < 0.75) return 'rgba(108,92,231,0.4)';
+      return 'rgba(108,92,231,0.7)';
+    },
+    getTextColor(spend) {
+      const max = Math.max(...this.dailyData.map(d => d.spend));
+      const intensity = spend / max;
+      return intensity > 0.5 ? '#fff' : 'var(--text-muted)';
+    },
+    setRange(days) {
+      this.range = days;
+      this.updateCharts();
+    },
+
+    charts: {},
+
+    updateCharts() {
+      if (this.charts.spending) {
+        const data = this.dailyData;
+        this.charts.spending.data.labels = data.map(d => d.date);
+        this.charts.spending.data.datasets[0].data = data.map(d => d.spend);
+        this.charts.spending.data.datasets[1].data = data.map(d => d.tokens / 100000);
+        this.charts.spending.update();
+      }
+    },
+
+    initCharts() {
+      const data = this.dailyData;
+
+      // Spending Chart
+      const ctx1 = document.getElementById('spendingChart').getContext('2d');
+      const gradient1 = ctx1.createLinearGradient(0, 0, 0, 280);
+      gradient1.addColorStop(0, 'rgba(108,92,231,0.3)');
+      gradient1.addColorStop(1, 'rgba(108,92,231,0)');
+
+      const gradient2 = ctx1.createLinearGradient(0, 0, 0, 280);
+      gradient2.addColorStop(0, 'rgba(0,210,211,0.2)');
+      gradient2.addColorStop(1, 'rgba(0,210,211,0)');
+
+      this.charts.spending = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels: data.map(d => d.date),
+          datasets: [
+            {
+              label: 'Spend ($)',
+              data: data.map(d => d.spend),
+              borderColor: '#6c5ce7',
+              backgroundColor: gradient1,
+              fill: true,
+              tension: 0.4,
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 6,
+              pointHoverBackgroundColor: '#6c5ce7',
+              yAxisID: 'y',
+            },
+            {
+              label: 'Tokens (100K)',
+              data: data.map(d => d.tokens / 100000),
+              borderColor: '#00d2d3',
+              backgroundColor: gradient2,
+              fill: true,
+              tension: 0.4,
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 6,
+              pointHoverBackgroundColor: '#00d2d3',
+              yAxisID: 'y1',
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#1a1a24',
+              titleColor: '#e8e8f0',
+              bodyColor: '#8888a0',
+              borderColor: '#2a2a3a',
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 10,
+              titleFont: { weight: 600 },
+              callbacks: {
+                label: function(ctx) {
+                  if (ctx.datasetIndex === 0) return ' $' + ctx.parsed.y.toFixed(2);
+                  return ' ' + ctx.parsed.y.toFixed(1) + 'M tokens';
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(42,42,58,0.5)', drawBorder: false },
+              ticks: { color: '#555568', font: { size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 },
+            },
+            y: {
+              position: 'left',
+              grid: { color: 'rgba(42,42,58,0.3)', drawBorder: false },
+              ticks: {
+                color: '#8888a0',
+                font: { size: 11, family: 'JetBrains Mono' },
+                callback: v => '$' + v.toFixed(0)
+              },
+            },
+            y1: {
+              position: 'right',
+              grid: { display: false },
+              ticks: {
+                color: '#00d2d3',
+                font: { size: 11, family: 'JetBrains Mono' },
+                callback: v => v.toFixed(0) + 'M'
+              },
+            }
+          }
+        }
+      });
+
+      // Model Pie Chart
+      const ctx2 = document.getElementById('modelChart').getContext('2d');
+      this.charts.model = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: this.models.map(m => m.name),
+          datasets: [{
+            data: this.models.map(m => m.spend),
+            backgroundColor: this.models.map(m => m.color),
+            borderColor: '#13131a',
+            borderWidth: 3,
+            hoverOffset: 8,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: '#8888a0',
+                padding: 16,
+                font: { size: 12 },
+                usePointStyle: true,
+                pointStyleWidth: 10,
+              }
+            },
+            tooltip: {
+              backgroundColor: '#1a1a24',
+              titleColor: '#e8e8f0',
+              bodyColor: '#8888a0',
+              borderColor: '#2a2a3a',
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 10,
+              callbacks: {
+                label: function(ctx) {
+                  const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                  const pct = ((ctx.parsed / total) * 100).toFixed(1);
+                  return ' $' + ctx.parsed.toFixed(2) + ' (' + pct + '%)';
+                }
+              }
+            }
+          }
+        }
+      });
+    },
+
+    init() {
+      this.$nextTick(() => this.initCharts());
+    }
+  };
+}
+</script>
+
+</body>
+</html>
